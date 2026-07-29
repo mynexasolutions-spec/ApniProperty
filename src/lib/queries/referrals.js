@@ -1,0 +1,191 @@
+import { createClient, createAdminClient } from "@/lib/supabase/server";
+
+export async function getOrCreateProfile(user) {
+  const supabase = await createClient();
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("id, full_name, phone, referral_code, created_at")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  return profile;
+}
+
+export async function getMyReferrals(userId) {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("referrals")
+    .select(
+      "id, referred_name, referred_phone, status, confirmed_at, created_at, properties(title, slug)"
+    )
+    .eq("referrer_id", userId)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.warn("getMyReferrals:", error.message);
+    return [];
+  }
+  return data || [];
+}
+
+export async function getAllReferrals() {
+  const supabase = createAdminClient();
+
+  const [{ data, error }, authRes] = await Promise.all([
+    supabase
+      .from("referrals")
+      .select(
+        "id, referred_name, referred_phone, status, confirmed_at, created_at, properties(title), profiles!referrals_referrer_id_fkey(id, full_name, referral_code, phone)"
+      )
+      .order("created_at", { ascending: false }),
+    supabase.auth.admin.listUsers({ perPage: 1000 }).catch(() => ({ data: { users: [] } })),
+  ]);
+
+  if (error) {
+    console.warn("getAllReferrals:", error.message);
+    return [];
+  }
+
+  const emailMap = new Map();
+  if (authRes?.data?.users) {
+    authRes.data.users.forEach((u) => {
+      if (u.id && u.email) {
+        emailMap.set(u.id, u.email);
+      }
+    });
+  }
+
+  return (data || []).map((row) => {
+    if (row.profiles) {
+      return {
+        ...row,
+        profiles: {
+          ...row.profiles,
+          email: emailMap.get(row.profiles.id) || null,
+        },
+      };
+    }
+    return row;
+  });
+}
+
+export async function getActiveCycle() {
+  const supabase = createAdminClient();
+
+  const { data, error } = await supabase
+    .from("referral_cycles")
+    .select("id, cycle_number, starts_at, ends_at, prize_description, winner_profile_id, winner_points, declared_at")
+    .is("winner_profile_id", null)
+    .order("cycle_number", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (error) {
+    console.warn("getActiveCycle:", error.message);
+    return null;
+  }
+  return data;
+}
+
+export async function getPastCycles() {
+  const supabase = createAdminClient();
+
+  const { data, error } = await supabase
+    .from("referral_cycles")
+    .select(
+      "id, cycle_number, starts_at, ends_at, prize_description, winner_points, declared_at, profiles!referral_cycles_winner_profile_id_fkey(full_name, referral_code)"
+    )
+    .not("winner_profile_id", "is", null)
+    .order("cycle_number", { ascending: false });
+
+  if (error) {
+    console.warn("getPastCycles:", error.message);
+    return [];
+  }
+  return data || [];
+}
+
+export async function getCycleLeaderboard(cycle) {
+  if (!cycle) return [];
+  const supabase = createAdminClient();
+
+  const [{ data, error }, authRes] = await Promise.all([
+    supabase
+      .from("referrals")
+      .select("referrer_id, confirmed_at, profiles!referrals_referrer_id_fkey(full_name, phone, referral_code)")
+      .eq("status", "confirmed")
+      .gte("confirmed_at", cycle.starts_at)
+      .lt("confirmed_at", cycle.ends_at),
+    supabase.auth.admin.listUsers({ perPage: 1000 }).catch(() => ({ data: { users: [] } })),
+  ]);
+
+  if (error) {
+    console.warn("getCycleLeaderboard:", error.message);
+    return [];
+  }
+
+  const emailMap = new Map();
+  if (authRes?.data?.users) {
+    authRes.data.users.forEach((u) => {
+      if (u.id && u.email) {
+        emailMap.set(u.id, u.email);
+      }
+    });
+  }
+
+  const byReferrer = new Map();
+  for (const row of data || []) {
+    const existing = byReferrer.get(row.referrer_id);
+    if (existing) {
+      existing.points += 1;
+      if (row.confirmed_at < existing.earliestConfirmedAt) {
+        existing.earliestConfirmedAt = row.confirmed_at;
+      }
+    } else {
+      byReferrer.set(row.referrer_id, {
+        referrerId: row.referrer_id,
+        fullName: row.profiles?.full_name || "User",
+        phone: row.profiles?.phone || "",
+        email: emailMap.get(row.referrer_id) || "Email not available",
+        referralCode: row.profiles?.referral_code || "",
+        points: 1,
+        earliestConfirmedAt: row.confirmed_at,
+      });
+    }
+  }
+
+  return [...byReferrer.values()].sort((a, b) => {
+    if (b.points !== a.points) return b.points - a.points;
+    return new Date(a.earliestConfirmedAt) - new Date(b.earliestConfirmedAt);
+  });
+}
+
+export function summarizeReferrals(referrals) {
+  return referrals.reduce(
+    (acc, r) => {
+      acc.totalCount += 1;
+      if (r.status === "confirmed") acc.confirmedCount += 1;
+      else acc.pendingCount += 1;
+      return acc;
+    },
+    { totalCount: 0, pendingCount: 0, confirmedCount: 0 }
+  );
+}
+
+export async function getReferrerByCode(code) {
+  if (!code) return null;
+  const supabase = createAdminClient();
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("id, full_name, referral_code, phone")
+    .eq("referral_code", code.trim().toUpperCase())
+    .maybeSingle();
+
+  if (error) {
+    console.warn("getReferrerByCode error:", error.message);
+    return null;
+  }
+  return data;
+}
