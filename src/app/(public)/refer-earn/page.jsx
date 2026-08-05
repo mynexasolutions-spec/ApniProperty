@@ -9,9 +9,8 @@ import {
   MessageCircle,
 } from "lucide-react";
 import Container from "@/components/layout/Container";
-import Button from "@/components/ui/Button";
+import ReferEarnPageCta from "@/components/common/ReferEarnPageCta";
 import Reveal from "@/components/common/Reveal";
-import { createClient } from "@/lib/supabase/server";
 import { getActiveCycle, getCycleLeaderboard } from "@/lib/queries/referrals";
 import { buildGenericWhatsAppLink } from "@/lib/whatsapp";
 import { BUSINESS } from "@/lib/constants";
@@ -58,15 +57,8 @@ function daysLeft(endsAt) {
 }
 
 export default async function ReferEarnPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
   const activeCycle = await getActiveCycle();
-  const leaderboard = activeCycle ? await getCycleLeaderboard(activeCycle) : [];
-
-  const ctaHref = user ? "/dashboard" : "/signup";
+  const leaderboard = await getCycleLeaderboard(activeCycle);
   const prize = activeCycle?.prize_description || "600 sqft plot of land";
 
   return (
@@ -109,9 +101,10 @@ export default async function ReferEarnPage() {
 
           <Reveal delay={0.22}>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-              <Button href={ctaHref} variant="accent" size="lg" className="shadow-lg shadow-accent-500/25">
-                {user ? "View My Referrals" : "Get My Referral Link"}
-              </Button>
+              <ReferEarnPageCta
+                guestLabel="Get My Referral Link"
+                className="shadow-lg shadow-accent-500/25"
+              />
             </div>
           </Reveal>
         </Container>
@@ -235,9 +228,10 @@ export default async function ReferEarnPage() {
                 It takes less than a minute to sign up and get your referral link.
               </p>
               <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-                <Button href={ctaHref} variant="accent" size="lg" className="shadow-lg shadow-brand-500/20">
-                  {user ? "View My Referrals" : "Sign Up Free"}
-                </Button>
+                <ReferEarnPageCta
+                  guestLabel="Sign Up Free"
+                  className="shadow-lg shadow-brand-500/20"
+                />
               </div>
             </div>
           </Reveal>

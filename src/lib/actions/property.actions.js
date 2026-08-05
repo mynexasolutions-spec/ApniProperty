@@ -1,11 +1,16 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/supabase/auth";
 import { propertySchema } from "@/lib/validations/property.schema";
 import { slugifyWithSuffix } from "@/lib/slugify";
 import cloudinary from "@/lib/cloudinary/config";
+import { CACHE_TAGS } from "@/lib/cacheTags";
+
+function refreshPublicProperties() {
+  updateTag(CACHE_TAGS.properties);
+}
 
 export async function createProperty(rawData) {
   await requireAdmin();
@@ -23,6 +28,7 @@ export async function createProperty(rawData) {
 
   if (error) throw new Error(error.message);
 
+  refreshPublicProperties();
   revalidatePath("/admin/properties");
   revalidatePath("/properties");
   revalidatePath("/");
@@ -44,6 +50,7 @@ export async function updateProperty(id, rawData) {
 
   if (error) throw new Error(error.message);
 
+  refreshPublicProperties();
   revalidatePath("/admin/properties");
   revalidatePath(`/admin/properties/${id}/edit`);
   revalidatePath("/properties");
@@ -64,6 +71,7 @@ export async function togglePropertyStatus(id, status) {
 
   if (error) throw new Error(error.message);
 
+  refreshPublicProperties();
   revalidatePath("/admin/properties");
   revalidatePath("/properties");
   revalidatePath("/");
@@ -80,6 +88,7 @@ export async function toggleFeatured(id, is_featured) {
 
   if (error) throw new Error(error.message);
 
+  refreshPublicProperties();
   revalidatePath("/admin/properties");
   revalidatePath("/admin/home");
   revalidatePath("/");
@@ -109,6 +118,7 @@ export async function deleteProperty(id) {
   const { error } = await supabase.from("properties").delete().eq("id", id);
   if (error) throw new Error(error.message);
 
+  refreshPublicProperties();
   revalidatePath("/admin/properties");
   revalidatePath("/properties");
   revalidatePath("/");
@@ -158,6 +168,7 @@ export async function attachMedia(propertyId, media) {
     }
   }
 
+  refreshPublicProperties();
   revalidatePath(`/admin/properties/${propertyId}/edit`);
   revalidatePath("/properties");
   revalidatePath("/");
@@ -190,6 +201,7 @@ export async function deleteMedia(mediaId, propertyId) {
 
   if (error) throw new Error(error.message);
 
+  refreshPublicProperties();
   revalidatePath(`/admin/properties/${propertyId}/edit`);
   revalidatePath("/properties");
   revalidatePath("/");
@@ -205,5 +217,6 @@ export async function reorderMedia(propertyId, orderedMediaIds) {
     )
   );
 
+  refreshPublicProperties();
   revalidatePath(`/admin/properties/${propertyId}/edit`);
 }

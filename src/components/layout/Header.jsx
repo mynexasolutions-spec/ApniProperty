@@ -10,9 +10,9 @@ import WhatsAppIcon from "@/components/common/WhatsAppIcon";
 import Container from "./Container";
 import Button from "@/components/ui/Button";
 import { buildGenericWhatsAppLink } from "@/lib/whatsapp";
-import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/cn";
 import { PROPERTY_CATEGORIES } from "@/lib/constants";
+import { usePublicAuth } from "@/components/providers/PublicAuthProvider";
 
 const NAV_LINKS = [
   { href: "/", label: "Home" },
@@ -25,12 +25,12 @@ const NAV_LINKS = [
 export default function Header() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [user, setUser] = useState(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [searchCategory, setSearchCategory] = useState("");
   const pathname = usePathname();
   const router = useRouter();
+  const { user, signOut } = usePublicAuth();
 
   function handleSearchSubmit(e) {
     e.preventDefault();
@@ -43,29 +43,52 @@ export default function Header() {
   }
 
   useEffect(() => {
-    function onScroll() {
-      setScrolled(window.scrollY > 8);
+    let frameId = null;
+    let previousValue = null;
+
+    function updateScrollState() {
+      frameId = null;
+      const nextValue = window.scrollY > 8;
+      if (nextValue === previousValue) return;
+      previousValue = nextValue;
+      setScrolled(nextValue);
     }
-    onScroll();
+
+    function onScroll() {
+      if (frameId !== null) return;
+      frameId = window.requestAnimationFrame(updateScrollState);
+    }
+
+    updateScrollState();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
-  // Listen to Supabase Auth state for user login
-  useEffect(() => {
-    const supabase = createClient();
-    supabase.auth.getUser().then(({ data }) => {
-      setUser(data?.user || null);
-    });
-
-    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user || null);
-    });
-
     return () => {
-      authListener?.subscription?.unsubscribe();
+      window.removeEventListener("scroll", onScroll);
+      if (frameId !== null) window.cancelAnimationFrame(frameId);
     };
   }, []);
+
+  useEffect(() => {
+    let idleId = null;
+
+    function prefetchPublicRoutes() {
+      for (const link of NAV_LINKS) {
+        if (link.href !== pathname) router.prefetch(link.href);
+      }
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      if ("requestIdleCallback" in window) {
+        idleId = window.requestIdleCallback(prefetchPublicRoutes, { timeout: 3000 });
+      } else {
+        prefetchPublicRoutes();
+      }
+    }, 1200);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+      if (idleId !== null) window.cancelIdleCallback(idleId);
+    };
+  }, [pathname, router]);
 
   // Lock body scroll when mobile menu is open
   useEffect(() => {
@@ -80,13 +103,15 @@ export default function Header() {
   }, [open]);
 
   async function handleLogout() {
-    const supabase = createClient();
-    await supabase.auth.signOut();
-    setUser(null);
-    setOpen(false);
-    toast.success("Logged out successfully");
-    router.push("/");
-    router.refresh();
+    try {
+      await signOut();
+      setOpen(false);
+      toast.success("Logged out successfully");
+      router.push("/");
+      router.refresh();
+    } catch (error) {
+      toast.error(error?.message || "Could not log out. Please try again.");
+    }
   }
 
   return (
@@ -119,6 +144,7 @@ export default function Header() {
                 <Link
                   key={link.href}
                   href={link.href}
+                  prefetch={true}
                   className={cn(
                     "group relative py-1 text-sm font-semibold text-slate-300 transition-colors hover:text-white",
                     active && "text-white"
@@ -407,6 +433,7 @@ export default function Header() {
                       <Link
                         key={link.href}
                         href={link.href}
+                        prefetch={true}
                         onClick={() => setOpen(false)}
                         className={cn(
                           "flex items-center rounded-xl px-3.5 py-3 text-sm font-semibold transition-all",

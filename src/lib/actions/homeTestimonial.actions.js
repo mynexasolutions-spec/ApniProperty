@@ -1,9 +1,16 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/supabase/auth";
 import { homeTestimonialSchema } from "@/lib/validations/homeTestimonial.schema";
+import { CACHE_TAGS } from "@/lib/cacheTags";
+
+function refreshHomeTestimonials() {
+  updateTag(CACHE_TAGS.homeTestimonials);
+  revalidatePath("/admin/home");
+  revalidatePath("/");
+}
 
 export async function createHomeTestimonial(rawData) {
   await requireAdmin();
@@ -14,8 +21,7 @@ export async function createHomeTestimonial(rawData) {
 
   if (error) throw new Error(error.message);
 
-  revalidatePath("/admin/home");
-  revalidatePath("/");
+  refreshHomeTestimonials();
 }
 
 export async function updateHomeTestimonial(id, rawData) {
@@ -27,8 +33,7 @@ export async function updateHomeTestimonial(id, rawData) {
 
   if (error) throw new Error(error.message);
 
-  revalidatePath("/admin/home");
-  revalidatePath("/");
+  refreshHomeTestimonials();
 }
 
 export async function deleteHomeTestimonial(id) {
@@ -39,8 +44,7 @@ export async function deleteHomeTestimonial(id) {
 
   if (error) throw new Error(error.message);
 
-  revalidatePath("/admin/home");
-  revalidatePath("/");
+  refreshHomeTestimonials();
 }
 
 export async function reorderHomeTestimonials(orderedIds) {
@@ -53,6 +57,5 @@ export async function reorderHomeTestimonials(orderedIds) {
     )
   );
 
-  revalidatePath("/admin/home");
-  revalidatePath("/");
+  refreshHomeTestimonials();
 }

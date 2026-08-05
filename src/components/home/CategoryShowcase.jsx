@@ -84,7 +84,7 @@ export default function CategoryShowcase({ categories }) {
                 >
                   
                   {/* Card Container */}
-                  <div className="relative flex flex-1 flex-col justify-between gap-10 p-6 rounded-[23px] bg-slate-900/60 backdrop-blur-md transition-all duration-500 group-hover:bg-slate-950/80">
+                  <div className="relative flex flex-1 flex-col justify-between gap-10 rounded-[23px] bg-slate-900/60 p-6 backdrop-blur-md transition-all duration-500 group-hover:bg-slate-950/80">
 
                     {/* Cursor-following glow */}
                     <Spotlight />

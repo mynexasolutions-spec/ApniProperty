@@ -1,9 +1,10 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/supabase/auth";
 import { getCycleLeaderboard } from "@/lib/queries/referrals";
+import { CACHE_TAGS } from "@/lib/cacheTags";
 
 const SIX_MONTHS_MS = 1000 * 60 * 60 * 24 * 30 * 6;
 
@@ -22,8 +23,10 @@ export async function confirmReferral(id) {
 
   if (error) throw new Error(error.message);
 
+  updateTag(CACHE_TAGS.referralCycles);
   revalidatePath("/admin/referrals");
   revalidatePath("/dashboard");
+  revalidatePath("/refer-earn");
 }
 
 export async function updateCyclePrize(cycleId, prizeDescription) {
@@ -40,6 +43,7 @@ export async function updateCyclePrize(cycleId, prizeDescription) {
 
   if (error) throw new Error(error.message);
 
+  updateTag(CACHE_TAGS.referralCycles);
   revalidatePath("/admin/referrals");
   revalidatePath("/dashboard");
   revalidatePath("/refer-earn");
@@ -90,6 +94,7 @@ export async function declareCycleWinner(cycleId) {
 
   if (insertError) throw new Error(insertError.message);
 
+  updateTag(CACHE_TAGS.referralCycles);
   revalidatePath("/admin/referrals");
   revalidatePath("/dashboard");
   revalidatePath("/refer-earn");
@@ -112,6 +117,7 @@ export async function restartContestCycle(cycleId) {
 
   if (error) throw new Error(error.message);
 
+  updateTag(CACHE_TAGS.referralCycles);
   revalidatePath("/admin/referrals");
   revalidatePath("/dashboard");
   revalidatePath("/refer-earn");

@@ -2,6 +2,7 @@
 
 import { useRef, useState, useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   motion,
   AnimatePresence,
@@ -108,9 +109,19 @@ export default function Hero({ banners = [] }) {
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
             transition={{ duration: 1.5, ease: "easeInOut" }}
-            className="absolute inset-0 bg-cover bg-center bg-brand-700"
-            style={active.image_url ? { backgroundImage: `url('${active.image_url}')` } : undefined}
-          />
+            className="absolute inset-0 bg-brand-700"
+          >
+            {active.image_url && (
+              <Image
+                src={active.image_url}
+                alt=""
+                fill
+                preload={currentImageIndex === 0}
+                sizes="100vw"
+                className="object-cover object-center"
+              />
+            )}
+          </motion.div>
         </AnimatePresence>
         {/* Overlay Dark Gradient - Slightly Darker Sweet Spot */}
         <div className="absolute inset-0 bg-linear-to-b from-slate-950/65 via-slate-950/35 to-slate-950/85 z-5" />
@@ -141,7 +152,7 @@ export default function Hero({ banners = [] }) {
       />
 
       <Container className="relative z-20 flex flex-col justify-center px-4 w-full min-w-0">
-        <div className="flex flex-col items-start gap-4 sm:gap-6 w-full max-w-3xl min-w-0">
+        <div className="flex w-full max-w-3xl min-w-0 flex-col items-center gap-4 text-center sm:items-start sm:gap-6 sm:text-left">
           <motion.span
             variants={fadeUp}
             initial="hidden"
@@ -194,7 +205,7 @@ export default function Hero({ banners = [] }) {
             initial="hidden"
             animate="show"
             custom={0.7}
-            className="flex items-center justify-start sm:justify-start w-auto pt-2"
+            className="flex w-full items-center justify-center pt-2 sm:w-auto sm:justify-start"
           >
             <Button
               href={active.cta_href || "/properties"}

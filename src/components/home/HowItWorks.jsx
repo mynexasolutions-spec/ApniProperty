@@ -74,7 +74,7 @@ export default function HowItWorks() {
                 <div className="group relative h-full p-[1px] rounded-3xl bg-white/5 transition-all duration-500 hover:bg-linear-to-br hover:from-white/10 hover:via-brand-500/30 hover:to-white/5 hover:shadow-[0_20px_40px_rgba(139,92,246,0.1)]">
 
                   {/* Card Body */}
-                  <div className="relative h-full flex flex-col items-start gap-4 sm:gap-5 p-6 sm:p-7 rounded-[23px] bg-slate-950/90 transition-all duration-300 group-hover:bg-slate-950/80">
+                  <div className="relative flex h-full flex-col items-start gap-4 rounded-[23px] bg-slate-950/90 p-6 transition-all duration-300 group-hover:bg-slate-950/80 sm:gap-5 sm:p-7">
 
                     {/* Cursor-following glow */}
                     <Spotlight size={300} />

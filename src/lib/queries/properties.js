@@ -1,4 +1,6 @@
+import { unstable_cache } from "next/cache";
 import { createPublicClient, createAdminClient } from "@/lib/supabase/server";
+import { CACHE_TAGS, PUBLIC_DATA_REVALIDATE_SECONDS } from "@/lib/cacheTags";
 
 const MEDIA_SELECT =
   "id, media_type, cloudinary_public_id, secure_url, width, height, duration, sort_order";
@@ -6,8 +8,27 @@ const MEDIA_SELECT =
 // properties <-> property_media has two FK paths (property_media.property_id,
 // and properties.cover_media_id), so PostgREST needs the FK name to disambiguate.
 const MEDIA_EMBED = `property_media!property_media_property_id_fkey(${MEDIA_SELECT})`;
+const CARD_MEDIA_SELECT = "id, media_type, cloudinary_public_id, sort_order";
+const CARD_MEDIA_EMBED =
+  `property_media!property_media_property_id_fkey(${CARD_MEDIA_SELECT})`;
+const CARD_SELECT = [
+  "id",
+  "title",
+  "slug",
+  "category",
+  "location_area",
+  "location_city",
+  "area_sqft",
+  "rate_per_sqft",
+  "total_price",
+  "registry_status",
+  "emi_available",
+  "is_featured",
+  "cover_media_id",
+  CARD_MEDIA_EMBED,
+].join(", ");
 
-export async function getFilteredProperties(searchParams = {}) {
+async function fetchFilteredProperties(searchParams) {
   const supabase = createPublicClient();
   const page = Number(searchParams.page) || 1;
   const pageSize = 9;
@@ -16,7 +37,7 @@ export async function getFilteredProperties(searchParams = {}) {
 
   let query = supabase
     .from("properties")
-    .select(`*, ${MEDIA_EMBED}`, { count: "exact" })
+    .select(CARD_SELECT, { count: "exact" })
     .eq("status", "published");
 
   if (searchParams.search) {
@@ -59,12 +80,25 @@ export async function getFilteredProperties(searchParams = {}) {
   };
 }
 
-export async function getFeaturedProperties(limit = 8) {
+const getCachedFilteredProperties = unstable_cache(
+  fetchFilteredProperties,
+  ["filtered-properties"],
+  {
+    revalidate: PUBLIC_DATA_REVALIDATE_SECONDS,
+    tags: [CACHE_TAGS.properties],
+  }
+);
+
+export async function getFilteredProperties(searchParams = {}) {
+  return getCachedFilteredProperties(searchParams);
+}
+
+async function fetchFeaturedProperties(limit) {
   const supabase = createPublicClient();
 
   const { data, error } = await supabase
     .from("properties")
-    .select(`*, ${MEDIA_EMBED}`)
+    .select(CARD_SELECT)
     .eq("status", "published")
     .eq("is_featured", true)
     .order("created_at", { ascending: false })
@@ -72,6 +106,19 @@ export async function getFeaturedProperties(limit = 8) {
 
   if (error) throw new Error(error.message);
   return (data || []).map(sortMedia);
+}
+
+const getCachedFeaturedProperties = unstable_cache(
+  fetchFeaturedProperties,
+  ["featured-properties"],
+  {
+    revalidate: PUBLIC_DATA_REVALIDATE_SECONDS,
+    tags: [CACHE_TAGS.properties],
+  }
+);
+
+export async function getFeaturedProperties(limit = 8) {
+  return getCachedFeaturedProperties(limit);
 }
 
 // Admin-only: every listing with just the fields the "Featured Properties"
@@ -94,8 +141,7 @@ export async function getPropertiesForFeaturedPicker() {
   return (data || []).map(sortMedia);
 }
 
-export async function getPropertyBySlug(slug) {
-  if (!slug) return null;
+async function fetchPropertyBySlug(slug) {
   const supabase = createPublicClient();
 
   const { data, error } = await supabase
@@ -108,17 +154,30 @@ export async function getPropertyBySlug(slug) {
   return data ? sortMedia(data) : null;
 }
 
-export async function getRelatedProperties(property, limit = 4) {
-  if (!property) return [];
+const getCachedPropertyBySlug = unstable_cache(
+  fetchPropertyBySlug,
+  ["property-by-slug"],
+  {
+    revalidate: PUBLIC_DATA_REVALIDATE_SECONDS,
+    tags: [CACHE_TAGS.properties],
+  }
+);
+
+export async function getPropertyBySlug(slug) {
+  if (!slug) return null;
+  return getCachedPropertyBySlug(slug);
+}
+
+async function fetchRelatedProperties(propertyId, category, limit) {
   const supabase = createPublicClient();
 
   let query = supabase
     .from("properties")
-    .select(`*, ${MEDIA_EMBED}`)
-    .neq("id", property.id);
+    .select(CARD_SELECT)
+    .neq("id", propertyId);
 
-  if (property.category) {
-    query = query.eq("category", property.category);
+  if (category) {
+    query = query.eq("category", category);
   }
 
   const { data, error } = await query.limit(limit);
@@ -127,7 +186,21 @@ export async function getRelatedProperties(property, limit = 4) {
   return (data || []).map(sortMedia);
 }
 
-export async function getDistinctLocations() {
+const getCachedRelatedProperties = unstable_cache(
+  fetchRelatedProperties,
+  ["related-properties"],
+  {
+    revalidate: PUBLIC_DATA_REVALIDATE_SECONDS,
+    tags: [CACHE_TAGS.properties],
+  }
+);
+
+export async function getRelatedProperties(property, limit = 4) {
+  if (!property) return [];
+  return getCachedRelatedProperties(property.id, property.category, limit);
+}
+
+async function fetchDistinctLocations() {
   const supabase = createPublicClient();
 
   const { data, error } = await supabase
@@ -148,7 +221,20 @@ export async function getDistinctLocations() {
   }));
 }
 
-export async function getLocationHierarchy() {
+const getCachedDistinctLocations = unstable_cache(
+  fetchDistinctLocations,
+  ["distinct-property-locations"],
+  {
+    revalidate: PUBLIC_DATA_REVALIDATE_SECONDS,
+    tags: [CACHE_TAGS.properties],
+  }
+);
+
+export async function getDistinctLocations() {
+  return getCachedDistinctLocations();
+}
+
+async function fetchLocationHierarchy() {
   const supabase = createPublicClient();
 
   const { data, error } = await supabase
@@ -188,7 +274,20 @@ export async function getLocationHierarchy() {
     .sort((a, b) => a.state.localeCompare(b.state));
 }
 
-export async function getSiteStats() {
+const getCachedLocationHierarchy = unstable_cache(
+  fetchLocationHierarchy,
+  ["property-location-hierarchy"],
+  {
+    revalidate: PUBLIC_DATA_REVALIDATE_SECONDS,
+    tags: [CACHE_TAGS.properties],
+  }
+);
+
+export async function getLocationHierarchy() {
+  return getCachedLocationHierarchy();
+}
+
+async function fetchSiteStats() {
   const supabase = createPublicClient();
 
   const [{ count: totalProperties }, { data: rows }] = await Promise.all([
@@ -210,6 +309,15 @@ export async function getSiteStats() {
     totalLocations: locations.size,
     totalCategories: categories.size,
   };
+}
+
+const getCachedSiteStats = unstable_cache(fetchSiteStats, ["property-site-stats"], {
+  revalidate: PUBLIC_DATA_REVALIDATE_SECONDS,
+  tags: [CACHE_TAGS.properties],
+});
+
+export async function getSiteStats() {
+  return getCachedSiteStats();
 }
 
 function sortMedia(property) {

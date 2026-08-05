@@ -31,14 +31,19 @@ export default async function DashboardPage() {
 
   if (!user) redirect("/login");
 
+  const cycleDataPromise = getActiveCycle().then(async (activeCycle) => ({
+    activeCycle,
+    cycleLeaderboard: await getCycleLeaderboard(activeCycle),
+  }));
+  const siteUrlPromise = getSiteUrl();
   const profile = await getOrCreateProfile(user);
-  const referrals = profile ? await getMyReferrals(user.id) : [];
+  const [referrals, cycleData, siteUrl] = await Promise.all([
+    profile ? getMyReferrals(user.id) : [],
+    cycleDataPromise,
+    siteUrlPromise,
+  ]);
   const stats = summarizeReferrals(referrals);
-
-  const activeCycle = await getActiveCycle();
-  const cycleLeaderboard = await getCycleLeaderboard(activeCycle);
-
-  const siteUrl = await getSiteUrl();
+  const { activeCycle, cycleLeaderboard } = cycleData;
   const referralLink = profile ? `${siteUrl}/?ref=${profile.referral_code}` : null;
 
   return (

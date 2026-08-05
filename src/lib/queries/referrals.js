@@ -1,4 +1,6 @@
+import { unstable_cache } from "next/cache";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
+import { CACHE_TAGS, PUBLIC_DATA_REVALIDATE_SECONDS } from "@/lib/cacheTags";
 
 export async function getOrCreateProfile(user) {
   const supabase = await createClient();
@@ -71,7 +73,7 @@ export async function getAllReferrals() {
   });
 }
 
-export async function getActiveCycle() {
+async function fetchActiveCycle() {
   const supabase = createAdminClient();
 
   const { data, error } = await supabase
@@ -87,6 +89,15 @@ export async function getActiveCycle() {
     return null;
   }
   return data;
+}
+
+const getCachedActiveCycle = unstable_cache(fetchActiveCycle, ["active-referral-cycle"], {
+  revalidate: PUBLIC_DATA_REVALIDATE_SECONDS,
+  tags: [CACHE_TAGS.referralCycles],
+});
+
+export async function getActiveCycle() {
+  return getCachedActiveCycle();
 }
 
 export async function getPastCycles() {
@@ -107,32 +118,19 @@ export async function getPastCycles() {
   return data || [];
 }
 
-export async function getCycleLeaderboard(cycle) {
-  if (!cycle) return [];
+async function fetchCycleLeaderboard(_cycleId, startsAt, endsAt) {
   const supabase = createAdminClient();
 
-  const [{ data, error }, authRes] = await Promise.all([
-    supabase
-      .from("referrals")
-      .select("referrer_id, confirmed_at, profiles!referrals_referrer_id_fkey(full_name, phone, referral_code)")
-      .eq("status", "confirmed")
-      .gte("confirmed_at", cycle.starts_at)
-      .lt("confirmed_at", cycle.ends_at),
-    supabase.auth.admin.listUsers({ perPage: 1000 }).catch(() => ({ data: { users: [] } })),
-  ]);
+  const { data, error } = await supabase
+    .from("referrals")
+    .select("referrer_id, confirmed_at, profiles!referrals_referrer_id_fkey(full_name, referral_code)")
+    .eq("status", "confirmed")
+    .gte("confirmed_at", startsAt)
+    .lt("confirmed_at", endsAt);
 
   if (error) {
     console.warn("getCycleLeaderboard:", error.message);
     return [];
-  }
-
-  const emailMap = new Map();
-  if (authRes?.data?.users) {
-    authRes.data.users.forEach((u) => {
-      if (u.id && u.email) {
-        emailMap.set(u.id, u.email);
-      }
-    });
   }
 
   const byReferrer = new Map();
@@ -147,8 +145,6 @@ export async function getCycleLeaderboard(cycle) {
       byReferrer.set(row.referrer_id, {
         referrerId: row.referrer_id,
         fullName: row.profiles?.full_name || "User",
-        phone: row.profiles?.phone || "",
-        email: emailMap.get(row.referrer_id) || "Email not available",
         referralCode: row.profiles?.referral_code || "",
         points: 1,
         earliestConfirmedAt: row.confirmed_at,
@@ -160,6 +156,20 @@ export async function getCycleLeaderboard(cycle) {
     if (b.points !== a.points) return b.points - a.points;
     return new Date(a.earliestConfirmedAt) - new Date(b.earliestConfirmedAt);
   });
+}
+
+const getCachedCycleLeaderboard = unstable_cache(
+  fetchCycleLeaderboard,
+  ["referral-cycle-leaderboard"],
+  {
+    revalidate: PUBLIC_DATA_REVALIDATE_SECONDS,
+    tags: [CACHE_TAGS.referralCycles],
+  }
+);
+
+export async function getCycleLeaderboard(cycle) {
+  if (!cycle) return [];
+  return getCachedCycleLeaderboard(cycle.id, cycle.starts_at, cycle.ends_at);
 }
 
 export function summarizeReferrals(referrals) {

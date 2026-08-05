@@ -16,3 +16,15 @@ export function getCoverMedia(property) {
       .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))[0] || null
   );
 }
+
+export function getPropertyImages(property) {
+  const images = [...(property?.property_media || [])]
+    .filter((item) => item.media_type === "image")
+    .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+
+  const coverIndex = images.findIndex((item) => item.id === property?.cover_media_id);
+  if (coverIndex <= 0) return images;
+
+  const [cover] = images.splice(coverIndex, 1);
+  return [cover, ...images];
+}

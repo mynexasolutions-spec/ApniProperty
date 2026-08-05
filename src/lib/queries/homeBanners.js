@@ -1,7 +1,10 @@
-import { createClient, createAdminClient } from "@/lib/supabase/server";
+import { unstable_cache } from "next/cache";
+import { createPublicClient, createAdminClient } from "@/lib/supabase/server";
+import { CACHE_TAGS, PUBLIC_DATA_REVALIDATE_SECONDS } from "@/lib/cacheTags";
 
-export async function getActiveHomeBanners() {
-  const supabase = await createClient();
+const getCachedActiveHomeBanners = unstable_cache(
+  async function fetchActiveHomeBanners() {
+    const supabase = createPublicClient();
 
   const { data, error } = await supabase
     .from("home_banners")
@@ -16,7 +19,17 @@ export async function getActiveHomeBanners() {
     console.warn("getActiveHomeBanners:", error.message);
     return [];
   }
-  return data || [];
+    return data || [];
+  },
+  [CACHE_TAGS.homeBanners],
+  {
+    revalidate: PUBLIC_DATA_REVALIDATE_SECONDS,
+    tags: [CACHE_TAGS.homeBanners],
+  }
+);
+
+export async function getActiveHomeBanners() {
+  return getCachedActiveHomeBanners();
 }
 
 export async function getAllHomeBanners() {

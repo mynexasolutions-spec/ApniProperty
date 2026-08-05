@@ -23,10 +23,10 @@ export default function FeaturedPropertiesClient({ initialProperties = [] }) {
 
   const filteredProperties = activeTab === "all"
     ? initialProperties
-    : initialProperties.filter(p => p.category === activeTab);
+    : initialProperties.filter((property) => property.category === activeTab);
 
   return (
-    <section className="relative overflow-hidden py-24 sm:py-32 bg-slate-950/20">
+    <section className="relative overflow-hidden bg-slate-950/20 pb-6 pt-4 sm:py-32">
       {/* Dotted Grid Pattern Background */}
       <div
         aria-hidden
@@ -37,24 +37,24 @@ export default function FeaturedPropertiesClient({ initialProperties = [] }) {
       <div className="pointer-events-none absolute -left-48 top-1/4 h-96 w-96 rounded-full bg-brand-500/10 opacity-40 blur-[100px]" />
       <div className="pointer-events-none absolute -right-48 bottom-1/4 h-96 w-96 rounded-full bg-accent-500/10 opacity-30 blur-[100px]" />
 
-      <Container className="relative z-10 flex flex-col gap-12">
+      <Container className="relative z-10 flex flex-col gap-3 sm:gap-12">
         {/* Header Section */}
-        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6">
+        <div className="flex flex-col gap-3 sm:gap-6 md:flex-row md:items-end md:justify-between">
           <div className="flex-1">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-brand-400 border border-brand-500/20 mb-3">
               <Star className="h-3 w-3 fill-brand-400" /> Handpicked for You
             </span>
-            <h2 className="font-display text-4xl md:text-5xl font-bold tracking-tight text-white mb-4">
+            <h2 className="mb-0 font-display text-4xl font-bold tracking-tight text-white sm:mb-4 md:text-5xl">
               Featured Properties
             </h2>
-            <p className="max-w-2xl text-base text-slate-400">
+            <p className="hidden max-w-2xl text-base text-slate-400 sm:block">
               A curated selection of our most sought-after plots, homes and commercial spaces across Gorakhpur.
             </p>
           </div>
 
           <Link
             href="/properties"
-            className="group inline-flex items-center gap-2 rounded-full bg-white/5 border border-white/10 px-5 py-2.5 text-sm font-semibold text-white transition-all duration-300 hover:bg-brand-500 hover:border-brand-400 hover:shadow-[0_0_20px_rgba(139,92,246,0.3)] self-start md:self-auto shrink-0 w-fit"
+            className="group inline-flex w-fit shrink-0 items-center gap-2 self-start rounded-full border border-white/10 bg-white/5 px-5 py-2.5 text-sm font-semibold text-white transition-all duration-300 hover:border-brand-400 hover:bg-brand-500 hover:shadow-[0_0_20px_rgba(139,92,246,0.3)] md:self-auto"
           >
             Explore All Listings
             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
@@ -62,7 +62,7 @@ export default function FeaturedPropertiesClient({ initialProperties = [] }) {
         </div>
 
         {/* Dynamic Category Tabs */}
-        <div className="flex overflow-x-auto pb-3 -mx-4 px-4 sm:mx-0 sm:px-0 scrollbar-none gap-2">
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0 sm:pb-3 scrollbar-none">
           {CATEGORIES.map((cat) => {
             const Icon = cat.icon;
             const isActive = activeTab === cat.value;
@@ -126,6 +126,7 @@ export default function FeaturedPropertiesClient({ initialProperties = [] }) {
               </motion.div>
             )}
           </AnimatePresence>
+
         </div>
       </Container>
     </section>

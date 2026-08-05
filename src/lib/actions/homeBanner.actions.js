@@ -1,9 +1,16 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/supabase/auth";
 import { homeBannerSchema } from "@/lib/validations/homeBanner.schema";
+import { CACHE_TAGS } from "@/lib/cacheTags";
+
+function refreshHomeBanners() {
+  updateTag(CACHE_TAGS.homeBanners);
+  revalidatePath("/admin/home");
+  revalidatePath("/");
+}
 
 export async function createHomeBanner(rawData) {
   await requireAdmin();
@@ -14,8 +21,7 @@ export async function createHomeBanner(rawData) {
 
   if (error) throw new Error(error.message);
 
-  revalidatePath("/admin/home");
-  revalidatePath("/");
+  refreshHomeBanners();
 }
 
 export async function updateHomeBanner(id, rawData) {
@@ -27,8 +33,7 @@ export async function updateHomeBanner(id, rawData) {
 
   if (error) throw new Error(error.message);
 
-  revalidatePath("/admin/home");
-  revalidatePath("/");
+  refreshHomeBanners();
 }
 
 export async function deleteHomeBanner(id) {
@@ -39,8 +44,7 @@ export async function deleteHomeBanner(id) {
 
   if (error) throw new Error(error.message);
 
-  revalidatePath("/admin/home");
-  revalidatePath("/");
+  refreshHomeBanners();
 }
 
 export async function toggleHomeBannerActive(id, isActive) {
@@ -54,8 +58,7 @@ export async function toggleHomeBannerActive(id, isActive) {
 
   if (error) throw new Error(error.message);
 
-  revalidatePath("/admin/home");
-  revalidatePath("/");
+  refreshHomeBanners();
 }
 
 export async function reorderHomeBanners(orderedIds) {
@@ -68,6 +71,5 @@ export async function reorderHomeBanners(orderedIds) {
     )
   );
 
-  revalidatePath("/admin/home");
-  revalidatePath("/");
+  refreshHomeBanners();
 }

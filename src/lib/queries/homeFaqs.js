@@ -1,7 +1,10 @@
-import { createClient, createAdminClient } from "@/lib/supabase/server";
+import { unstable_cache } from "next/cache";
+import { createPublicClient, createAdminClient } from "@/lib/supabase/server";
+import { CACHE_TAGS, PUBLIC_DATA_REVALIDATE_SECONDS } from "@/lib/cacheTags";
 
-export async function getActiveHomeFaqs() {
-  const supabase = await createClient();
+const getCachedActiveHomeFaqs = unstable_cache(
+  async function fetchActiveHomeFaqs() {
+    const supabase = createPublicClient();
 
   const { data, error } = await supabase
     .from("home_faqs")
@@ -13,7 +16,17 @@ export async function getActiveHomeFaqs() {
     console.warn("getActiveHomeFaqs:", error.message);
     return [];
   }
-  return data || [];
+    return data || [];
+  },
+  [CACHE_TAGS.homeFaqs],
+  {
+    revalidate: PUBLIC_DATA_REVALIDATE_SECONDS,
+    tags: [CACHE_TAGS.homeFaqs],
+  }
+);
+
+export async function getActiveHomeFaqs() {
+  return getCachedActiveHomeFaqs();
 }
 
 export async function getAllHomeFaqs() {

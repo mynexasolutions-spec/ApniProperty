@@ -104,7 +104,7 @@ export default function WhyChooseUs() {
               const Icon = reason.icon;
               return (
                 <Reveal key={reason.title} delay={index * 0.1}>
-                  <div className="group relative h-full flex flex-col items-start gap-4 p-6 rounded-3xl border border-white/5 bg-slate-900/20 backdrop-blur-xs transition-all duration-300 hover:bg-slate-900/50 hover:border-brand-500/20 hover:shadow-[0_15px_30px_rgba(139,92,246,0.08)] hover:-translate-y-1">
+                  <div className="group relative flex h-full flex-col items-start gap-4 rounded-3xl border border-white/5 bg-slate-900/20 p-6 backdrop-blur-xs transition-all duration-300 hover:-translate-y-1 hover:border-brand-500/20 hover:bg-slate-900/50 hover:shadow-[0_15px_30px_rgba(139,92,246,0.08)]">
 
                     {/* Cursor-following glow */}
                     <Spotlight size={280} />

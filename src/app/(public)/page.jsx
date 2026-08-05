@@ -19,9 +19,17 @@ export default async function HomePage() {
 
   return (
     <>
-      <Hero banners={banners} />
-      <LocationsMarquee />
-      <FeaturedProperties />
+      <div className="flex flex-col">
+        <div className="order-3 sm:order-1">
+          <Hero banners={banners} />
+        </div>
+        <div className="order-2">
+          <LocationsMarquee />
+        </div>
+        <div className="order-1 sm:order-3">
+          <FeaturedProperties />
+        </div>
+      </div>
       <StatsBand />
       <HowItWorks />
       <CategoryShowcase categories={PROPERTY_CATEGORIES} />

@@ -1,19 +1,12 @@
-import { ArrowRight, Gift } from "lucide-react";
+import { Gift } from "lucide-react";
 import Container from "@/components/layout/Container";
-import Button from "@/components/ui/Button";
 import Reveal from "@/components/common/Reveal";
-import { createClient } from "@/lib/supabase/server";
 import { getActiveCycle } from "@/lib/queries/referrals";
+import ReferEarnActions from "@/components/home/ReferEarnActions";
 
 export default async function ReferEarnBand() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
   const activeCycle = await getActiveCycle();
   const prize = activeCycle?.prize_description || "600 sqft plot of land";
-  const ctaHref = user ? "/dashboard" : "/signup";
 
   return (
     <section className="relative overflow-hidden py-16 sm:py-24 bg-slate-950/20">
@@ -54,20 +47,7 @@ export default async function ReferEarnBand() {
                 <span className="text-white font-semibold">{prize}</span>.
               </p>
 
-              <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-                <Button
-                  href={ctaHref}
-                  variant="accent"
-                  size="lg"
-                  className="rounded-xl shadow-lg shadow-accent-500/25 hover:shadow-xl hover:shadow-accent-500/35 transition-all duration-300"
-                >
-                  {user ? "View My Referrals" : "Get My Referral Link"}
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
-                <Button href="/refer-earn" variant="outline" size="lg" className="rounded-xl border-white/10 text-white hover:bg-white/5">
-                  How It Works
-                </Button>
-              </div>
+              <ReferEarnActions />
 
             </Reveal>
           </div>

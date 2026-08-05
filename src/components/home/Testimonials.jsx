@@ -3,6 +3,7 @@ import { Quote, Star } from "lucide-react";
 import Container from "@/components/layout/Container";
 import SectionHeading from "@/components/common/SectionHeading";
 import Reveal from "@/components/common/Reveal";
+import ViewportMotion from "@/components/common/ViewportMotion";
 import { getActiveHomeTestimonials } from "@/lib/queries/homeTestimonials";
 
 const DEFAULT_TESTIMONIALS = [
@@ -101,7 +102,7 @@ export default async function Testimonials() {
   const track = items.length > 1 ? [...items, ...items] : items;
 
   return (
-    <section className="section-divider relative overflow-hidden py-24 sm:py-32 bg-slate-950/20">
+    <ViewportMotion as="section" className="section-divider relative overflow-hidden py-24 sm:py-32 bg-slate-950/20">
       <div className="pointer-events-none absolute left-1/4 top-1/3 h-96 w-96 rounded-full bg-brand-500/5 opacity-40 blur-[130px]" />
       <div className="pointer-events-none absolute right-1/4 bottom-1/3 h-96 w-96 rounded-full bg-accent-500/5 opacity-30 blur-[130px]" />
 
@@ -118,7 +119,7 @@ export default async function Testimonials() {
 
       <div className="relative z-10 mt-16 [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
         <div
-          className="flex w-max items-stretch gap-6 animate-marquee"
+          className="viewport-animation flex w-max items-stretch gap-6 animate-marquee"
           style={{ animationDuration: "35s" }}
         >
           {track.map((t, index) => (
@@ -126,6 +127,6 @@ export default async function Testimonials() {
           ))}
         </div>
       </div>
-    </section>
+    </ViewportMotion>
   );
 }

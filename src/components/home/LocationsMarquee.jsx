@@ -1,4 +1,5 @@
 import { BadgeCheck, MapPin, ShieldCheck, Sparkles, Wallet } from "lucide-react";
+import ViewportMotion from "@/components/common/ViewportMotion";
 import { getDistinctLocations } from "@/lib/queries/properties";
 import { BUSINESS } from "@/lib/constants";
 
@@ -27,9 +28,9 @@ export default async function LocationsMarquee() {
   const trustTrack = [...TRUST_ITEMS, ...TRUST_ITEMS];
 
   return (
-    <div className="relative flex flex-col overflow-hidden border-y border-white/10 bg-linear-to-r from-slate-950/40 via-brand-500/10 to-slate-950/40 backdrop-blur-md py-1">
+    <ViewportMotion className="relative flex flex-col overflow-hidden border-y border-white/10 bg-linear-to-r from-slate-950/40 via-brand-500/10 to-slate-950/40 backdrop-blur-md py-1">
       <div className="flex items-center gap-3 border-b border-white/5 py-3.5">
-        <div className="flex w-max animate-marquee items-center gap-12 whitespace-nowrap">
+        <div className="viewport-animation flex w-max animate-marquee items-center gap-12 whitespace-nowrap">
           {locationTrack.map((name, i) => (
             <span
               key={`${name}-${i}`}
@@ -45,7 +46,7 @@ export default async function LocationsMarquee() {
       </div>
  
       <div className="flex items-center gap-3 py-3.5">
-        <div className="flex w-max animate-marquee-reverse items-center gap-12 whitespace-nowrap">
+        <div className="viewport-animation flex w-max animate-marquee-reverse items-center gap-12 whitespace-nowrap">
           {trustTrack.map((item, i) => (
             <span
               key={`${item.label}-${i}`}
@@ -59,6 +60,6 @@ export default async function LocationsMarquee() {
           ))}
         </div>
       </div>
-    </div>
+    </ViewportMotion>
   );
 }

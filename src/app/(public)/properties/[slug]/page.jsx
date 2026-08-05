@@ -54,23 +54,19 @@ export default async function PropertyDetailPage({ params, searchParams }) {
 
   if (!property) notFound();
 
-  // Fetch referrer info if visiting via referral link (?ref=B4AFEA6)
-  const referrerInfo = ref ? await getReferrerByCode(ref) : null;
-
-  // Fetch 3 related properties
-  const related = await getRelatedProperties(property, 3);
+  const authPromise = createClient().then((supabase) => supabase.auth.getUser());
+  const [referrerInfo, related, authResult, activeCycle, siteUrl] = await Promise.all([
+    ref ? getReferrerByCode(ref) : null,
+    getRelatedProperties(property, 3),
+    authPromise,
+    getActiveCycle(),
+    getSiteUrl(),
+  ]);
   const pageUrl = `${BUSINESS.siteUrl}/properties/${property.slug}`;
   const coverMedia = getCoverMedia(property);
-
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = authResult.data.user;
   const profile = user ? await getOrCreateProfile(user) : null;
-  const activeCycle = await getActiveCycle();
   const prize = activeCycle?.prize_description || "600 sqft plot of land";
-
-  const siteUrl = await getSiteUrl();
   const referLink = profile
     ? `${siteUrl}/properties/${property.slug}?ref=${profile.referral_code}`
     : null;

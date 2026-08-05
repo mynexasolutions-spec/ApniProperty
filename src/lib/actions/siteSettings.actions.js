@@ -1,9 +1,10 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/supabase/auth";
 import { siteSettingsSchema } from "@/lib/validations/siteSettings.schema";
+import { CACHE_TAGS } from "@/lib/cacheTags";
 
 export async function updateSiteSettings(rawData) {
   await requireAdmin();
@@ -16,6 +17,7 @@ export async function updateSiteSettings(rawData) {
 
   if (error) throw new Error(error.message);
 
+  updateTag(CACHE_TAGS.siteSettings);
   revalidatePath("/admin/settings");
   revalidatePath("/");
   revalidatePath("/contact");

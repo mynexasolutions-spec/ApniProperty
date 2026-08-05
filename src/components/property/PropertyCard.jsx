@@ -1,16 +1,17 @@
 import Link from "next/link";
-import { ImageOff, MapPin, Ruler, MessageCircle, ArrowUpRight, Star, Wallet, BadgeCheck } from "lucide-react";
+import { MapPin, Ruler, MessageCircle, ArrowUpRight, Star, Wallet, BadgeCheck } from "lucide-react";
 import Button from "@/components/ui/Button";
 import WhatsAppIcon from "@/components/common/WhatsAppIcon";
-import PropertyImage from "@/components/property/PropertyImage";
+import PropertyCardGallery from "@/components/property/PropertyCardGallery";
 import { BUSINESS, categoryLabel, registryStatusLabel } from "@/lib/constants";
 import { formatArea, formatCompactCurrency, formatRate } from "@/lib/format";
-import { getCoverMedia } from "@/lib/media";
+import { getPropertyImages } from "@/lib/media";
 import { buildPropertyWhatsAppLink } from "@/lib/whatsapp";
 
 export default function PropertyCard({ property, hideEmi }) {
-  const cover = getCoverMedia(property);
+  const images = getPropertyImages(property);
   const pageUrl = `${BUSINESS.siteUrl}/properties/${property.slug}`;
+  const propertyHref = `/properties/${property.slug}`;
 
   return (
     <div className="group relative p-[1px] flex flex-col h-full overflow-hidden rounded-[24px] bg-white/10 transition-all duration-500 hover:bg-linear-to-br hover:from-brand-400 hover:via-purple-500 hover:to-accent-400 hover:shadow-[0_20px_50px_rgba(139,92,246,0.35)] hover:-translate-y-1.5 min-w-0">
@@ -18,21 +19,8 @@ export default function PropertyCard({ property, hideEmi }) {
       <div className="flex flex-1 flex-col overflow-hidden rounded-[23px] bg-slate-900/70 backdrop-blur-xl transition-all duration-500 group-hover:bg-slate-950/90 min-w-0">
         
         {/* Image/Media Section */}
-        <Link href={`/properties/${property.slug}`} className="relative block aspect-4/3 overflow-hidden bg-slate-950">
-          {cover ? (
-            <PropertyImage
-              src={cover.cloudinary_public_id}
-              alt={property.title}
-              fill
-              sizes="(min-width: 1024px) 50vw, 100vw"
-              className="object-cover transition-transform duration-700 ease-out group-hover:scale-110 group-hover:rotate-1"
-            />
-          ) : (
-            <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-linear-to-br from-slate-900 to-slate-950 text-slate-500">
-              <ImageOff className="h-10 w-10 opacity-30 animate-pulse" />
-              <span className="text-[10px] font-bold tracking-widest uppercase opacity-60">Listing Photos Coming</span>
-            </div>
-          )}
+        <div className="relative block aspect-4/3 overflow-hidden bg-slate-950">
+          <PropertyCardGallery images={images} title={property.title} href={propertyHref} />
           
           {/* Shadow Overlay Gradient */}
           <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-slate-950/95 via-slate-950/20 to-transparent transition-opacity duration-500 group-hover:opacity-90" />
@@ -55,7 +43,7 @@ export default function PropertyCard({ property, hideEmi }) {
           <span className="absolute right-3.5 bottom-3.5 z-10 flex h-8.5 w-8.5 items-center justify-center rounded-full bg-brand-500 text-white shadow-lg shadow-brand-500/40 opacity-0 scale-75 transition-all duration-300 group-hover:opacity-100 group-hover:scale-100">
             <ArrowUpRight className="h-4.5 w-4.5" />
           </span>
-        </Link>
+        </div>
 
         {/* Content Details */}
         <div className="flex flex-1 flex-col justify-between gap-4 p-4 sm:p-5 min-w-0">
